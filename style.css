@@ -1,3 +1,54 @@
-h1{
-    font-size: 28px;
+.weather-app {
+  font-family: system-ui, sans-serif;
+  max-width: 320px;
+  margin: 40px auto;
+  text-align: center;
+}
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+#search-btn {
+  background: #4b6bff;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+#search-btn:hover {
+  background: #2f45c7;
+  cursor: pointer;
+}
+
+.result-card {
+  border-radius: 12px;
+  padding: 16px;
+  background: #f3f3f3;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.result-card-darkmode {
+    background: black;
+    color: white;
+}
+
+.emoji {
+  font-size: 48px;
+  line-height: 1.2;
+  user-select: none;
+  transition: transform 0.15s;
+}
+
+.emoji:hover {
+  transform: scale(1.3) rotate(-5deg);
+}
+.hidden{
+    display: none;
 }
