@@ -1,89 +1,141 @@
 const apiKey = "f1c121af4385503efcdcac72ef9891f0";
+
 document.addEventListener("DOMContentLoaded", () => {
-let resultCardDarkMode = false;
-// Récupérer tous les éléments à écouter
-const resultCard = document.getElementById("result");
-const searchBtn = document.getElementById
-("search-btn"); 
-// Récupérer tous les éléments météo 
-const resultCity = document.getElementById("city-name");
-const resultTemp = document.getElementById
-("temp"); 
-const resultEmoji = document.getElementById("emoji")
+  let resultCardDarkMode = false;
+  const searchHistory = [];
 
-// Faire le call API pour récupérer la météo
-const getWeatherByCity = async (searchCity) => {
+  // Récupérer les éléments principaux
+  const resultCard = document.getElementById("result");
+  const searchBtn = document.getElementById("search-btn");
+  const resultCity = document.getElementById("city-name");
+  const resultTemp = document.getElementById("temp");
+  const resultEmoji = document.getElementById("emoji");
+  const cityInput = document.getElementById("city-input");
+
+  // Loader (créé dynamiquement)
+  const loader = document.createElement("div");
+  loader.id = "loader";
+  loader.innerText = "Chargement...";
+  loader.classList.add("hidden");
+  document.body.appendChild(loader);
+
+  // Conteneur pour l’historique
+  const historyContainer = document.createElement("div");
+  historyContainer.id = "history";
+  historyContainer.classList.add("history-container");
+  document.body.appendChild(historyContainer);
+
+  // Fonction pour récupérer la météo via API
+  const getWeatherByCity = async (searchCity) => {
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${searchCity}&appid=${apiKey}&lang=fr&units=metric`;
+
     const response = await fetch(url);
-    if(!response.ok && response.status === 404){
-        alert("La ville recherchée n'existe pas");
-        return;
+    if (!response.ok && response.status === 404) {
+      alert("La ville recherchée n'existe pas");
+      return;
     }
+
     const res = await response.json();
-
     return {
-        temperature : res.main.temp,
-        weather : res.weather[0].main,
-        city: res.name,
+      temperature: res.main.temp,
+      weather: res.weather[0].main,
+      city: res.name,
+    };
+  };
+
+  // Correspondance condition météo → emoji
+  const getWeatherEmoji = (weather) => {
+    weather = weather.toLowerCase();
+    if (weather.includes("cloud")) return "☁️";
+    if (weather.includes("rain")) return "🌧️";
+    if (weather.includes("storm")) return "⛈️";
+    if (weather.includes("snow")) return "❄️";
+    if (weather.includes("clear")) return "☀️";
+    if (weather.includes("mist") || weather.includes("fog")) return "🌫️";
+    return "🌥️";
+  };
+
+  // Déterminer la couleur de fond selon la température
+  const setBackgroundByTemperature = (temp) => {
+    if (temp <= 0) {
+      resultCard.style.background = "linear-gradient(#9bd, #fff)";
+    } else if (temp < 20) {
+      resultCard.style.background = "linear-gradient(#bde, #cdf)";
+    } else {
+      resultCard.style.background = "linear-gradient(#ffcc70, #ff8177)";
     }
-}
+  };
 
-// Permet de faire la correspondance entre le nom du temps et un emoji
-const getWeatherEmoji = (weather) => {
-weather = weather.toLowerCase();
-if (weather.includes('cloud')) return '☁️';
-if (weather.includes('rain')) return '🌧️';
-if (weather.includes('storm')) return '⛈️';
-if (weather.includes('snow')) return '❄️';
-if (weather.includes('clear')) return '☀️';
-if (weather.includes('mist') || weather.includes('fog')) return '🌫️';
-return '🌥️';
-}
-
-const populateResult = (weather) => {
+  // Afficher les résultats dans la carte
+  const populateResult = (weather) => {
     resultCity.innerText = weather.city;
-    resultTemp.innerText = `${weather.temperature}°C`;
-    resultEmoji.innerText = getWeatherEmoji(weather.weather);  
-}
+    resultTemp.innerText = `${Math.round(weather.temperature)}°C`;
+    resultEmoji.innerText = getWeatherEmoji(weather.weather);
+    setBackgroundByTemperature(weather.temperature);
+  };
 
-// Lancer une recherche
-const search = async () => {
-    // Récupérer la valeur de la ville recherchée
-    const cityInput = document.getElementById("city-input");
-    const searchCity = cityInput?.value;
-    if(!searchCity && searchCity === "")
-    {
-        console.error("Aucune ville recherchée");
-        return;
+  // Ajouter une ville à l’historique
+  const addToHistory = (city) => {
+    // Éviter les doublons
+    if (searchHistory.includes(city)) return;
+
+    searchHistory.push(city);
+
+    const btn = document.createElement("button");
+    btn.textContent = city;
+    btn.classList.add("history-btn");
+
+    btn.addEventListener("click", () => {
+      cityInput.value = city;
+      search();
+    });
+
+    historyContainer.appendChild(btn);
+  };
+
+  // Afficher/Masquer le loader
+  const showLoader = (show) => {
+    if (show) loader.classList.remove("hidden");
+    else loader.classList.add("hidden");
+  };
+
+  // Lancer la recherche météo
+  const search = async () => {
+    const searchCity = cityInput?.value?.trim();
+    if (!searchCity) {
+      console.error("Aucune ville recherchée");
+      return;
     }
-    // Lancer la recherche    
-    const weather = await getWeatherByCity(searchCity);
-    if(weather){
-        populateResult(weather)
-        //Afficher les resultats 
+
+    showLoader(true);
+
+    try {
+      const weather = await getWeatherByCity(searchCity);
+      if (weather) {
+        populateResult(weather);
         resultCard.classList.remove("hidden");
+        addToHistory(weather.city);
+      }
+    } catch (err) {
+      console.error("Erreur lors de la recherche :", err);
+      alert("Erreur réseau ou ville introuvable.");
+    } finally {
+      showLoader(false);
     }
-   
-}
-// Gestion du darkMode pour la carte de recherche
-const toggleResultCardDarkMode = () => {
-    if(!resultCardDarkMode){
-        resultCard.classList.add("result-card-darkmode");
-        resultCardDarkMode = true;
-        return;
-    }
-    resultCard.classList.remove("result-card-darkmode");
-    resultCardDarkMode = false;
-}
-// Ecouter le click sur le bouton de recherche pour lancer une recherche.
-searchBtn.addEventListener("click", async () => await search());
-// Ecouter l'evenement "Appuyer sur le bonton Entrée pour lancer une recherche"
-document.addEventListener("keydown", (event) => {
-    if(event.code === "Enter")
-    {
-        search();
-    }
-})
-// Ecouter le click sur la card pour passer en darkMode
-resultCard.addEventListener("click", () => toggleResultCardDarkMode())
+  };
+
+  // Gestion du dark mode sur la carte
+  const toggleResultCardDarkMode = () => {
+    resultCard.classList.toggle("result-card-darkmode");
+    resultCardDarkMode = !resultCardDarkMode;
+  };
+
+  // Événements
+  searchBtn.addEventListener("click", search);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.code === "Enter") search();
+  });
+
+  resultCard.addEventListener("click", toggleResultCardDarkMode);
 });
