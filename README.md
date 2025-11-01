@@ -41,7 +41,7 @@ Créer les fichiers :
 La page doit contenir :
 - Un champ texte pour saisir une ville 
 - Un bouton pour lancer la recherche 
-- Une carte météo qui affiche :
+- Une carte météo qui affiche, celle-ci doit être par défaut cachée (elle sera affichée quand la recherche sera faite) :
   - le nom de la ville,
   - la température,
   - un emoji correspondant au temps actuel.
@@ -51,7 +51,8 @@ La page doit contenir :
 ### 2️⃣ Interactions avec le DOM
 Ajouter des interactions simples :
 
-- Quand on clique sur le bouton "Rechercher" → afficher un message dans la console.  
+- Quand on clique sur le bouton "Rechercher" → afficher un message dans la console pour lancer la recherche.  
+- Quand la recherche est lancée afficher la card de résultat
 - Quand on survole l’emoji météo → il grandit.  
 - Quand on sort de l’emoji → il revient à la taille normale.  
 - Quand on clique sur la carte → elle passe en “mode sombre” (changer les couleurs).  
