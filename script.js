@@ -2,11 +2,11 @@ const apiKey = "f1c121af4385503efcdcac72ef9891f0";
 
 document.addEventListener("DOMContentLoaded", () => {
   let resultCardDarkMode = false;
-  const searchHistory = [];
 
   // Récupérer les éléments principaux
   const resultCard = document.getElementById("result");
   const searchBtn = document.getElementById("search-btn");
+  const geoBtn = document.getElementById("geo-btn");
   const resultCity = document.getElementById("city-name");
   const resultTemp = document.getElementById("temp");
   const resultEmoji = document.getElementById("emoji");
@@ -25,6 +25,10 @@ document.addEventListener("DOMContentLoaded", () => {
   historyContainer.classList.add("history-container");
   document.body.appendChild(historyContainer);
 
+  // Chargement de l'historique depuis le localStorage
+   let searchHistory = loadHistoryFromStorage();
+
+
   // Fonction pour récupérer la météo via API
   const getWeatherByCity = async (searchCity) => {
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${searchCity}&appid=${apiKey}&lang=fr&units=metric`;
@@ -33,6 +37,23 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!response.ok && response.status === 404) {
       alert("La ville recherchée n'existe pas");
       return;
+    }
+
+    const res = await response.json();
+    return {
+      temperature: res.main.temp,
+      weather: res.weather[0].main,
+      city: res.name,
+    };
+  };
+    // Fonction pour récupérer la méteo par latitude / longitude (géoloc navigateur)
+  const getWeatherByCoords = async (lat, lon) => {
+    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&lang=fr&units=metric`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      alert("Erreur lors de la récupération de la météo via géolocalisation.");
     }
 
     const res = await response.json();
@@ -74,24 +95,69 @@ document.addEventListener("DOMContentLoaded", () => {
     setBackgroundByTemperature(weather.temperature);
   };
 
-  // Ajouter une ville à l’historique
+  // Charger l'historique depuis localStorage
+  function loadHistoryFromStorage() {
+    try {
+      const raw = localStorage.getItem("weatherHistory");
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+      return [];
+    } catch (e) {
+      console.warn("Impossible de charger l'historique depuis localStorage.", e);
+      return [];
+    }
+  }
+
+  // Sauvegarder l'historique dans localStorage
+  const saveHistoryToStorage = () => {
+    localStorage.setItem("weatherHistory", JSON.stringify(searchHistory));
+  }
+
+  // Ajouter une ville à l'historique (si pas déjà présente)
   const addToHistory = (city) => {
-    // Éviter les doublons
-    if (searchHistory.includes(city)) return;
+    if (!city) return;
 
-    searchHistory.push(city);
+    const alreadyIn = searchHistory.some(
+      (existing) => existing.toLowerCase() === city.toLowerCase()
+    );
+    if (alreadyIn) return;
 
-    const btn = document.createElement("button");
-    btn.textContent = city;
-    btn.classList.add("history-btn");
+    searchHistory.unshift(city);
 
-    btn.addEventListener("click", () => {
-      cityInput.value = city;
-      search();
-    });
+    if (searchHistory.length > 8) {
+      searchHistory = searchHistory.slice(0, 8);
+    }
 
-    historyContainer.appendChild(btn);
+    saveHistoryToStorage();
+    renderHistoryButtons();
   };
+
+  // Créer/rafraîchir les boutons d'historique
+  const renderHistoryButtons = () => {
+    // reset du container
+    historyContainer.innerHTML = "";
+
+    searchHistory.forEach((city) => {
+      const btn = document.createElement("button");
+      btn.textContent = city;
+      btn.classList.add("history-btn");
+
+      // clic sur une ville de l'historique = relance la recherche
+      btn.addEventListener("click", () => {
+        cityInput.value = city;
+        search();
+      });
+
+      historyContainer.appendChild(btn);
+    });
+  };
+
+  // Afficher l'historique au chargement
+  renderHistoryButtons();
+
 
   // Afficher/Masquer le loader
   const showLoader = (show) => {
@@ -108,7 +174,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     showLoader(true);
-
     try {
       const weather = await getWeatherByCity(searchCity);
       if (weather) {
@@ -122,6 +187,33 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       showLoader(false);
     }
+  };
+  // Gestion de la géolocalisation
+  const searchByGeolocation = async () => {
+    if (!navigator.geolocation) {
+      alert("La géolocalisation n'est pas supportée par ce navigateur.");
+      return;
+    }
+
+    showLoader(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+
+        try {
+          const weather = await getWeatherByCoords(latitude, longitude);
+          populateResult(weather);
+          resultCard.classList.remove("hidden");
+          addToHistory(weather.city);
+        } catch (err) {
+          console.error("Erreur météo géoloc :", err);
+          alert("Impossible de récupérer la météo pour votre position.");
+        } finally {
+          showLoader(false);
+        }
+      }
+    );
   };
 
   // Gestion du dark mode sur la carte
@@ -138,4 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   resultCard.addEventListener("click", toggleResultCardDarkMode);
+
+    // Bouton géoloc
+  geoBtn.addEventListener("click", async () => await searchByGeolocation());
 });
