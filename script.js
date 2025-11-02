@@ -26,8 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.body.appendChild(historyContainer);
 
   // Chargement de l'historique depuis le localStorage
-   let searchHistory = loadHistoryFromStorage();
-
+  let searchHistory = loadHistoryFromStorage();
 
   // Fonction pour récupérer la météo via API
   const getWeatherByCity = async (searchCity) => {
@@ -46,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
       city: res.name,
     };
   };
-    // Fonction pour récupérer la méteo par latitude / longitude (géoloc navigateur)
+  // Fonction pour récupérer la méteo par latitude / longitude (géoloc navigateur)
   const getWeatherByCoords = async (lat, lon) => {
     const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&lang=fr&units=metric`;
 
@@ -106,7 +105,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return [];
     } catch (e) {
-      console.warn("Impossible de charger l'historique depuis localStorage.", e);
+      console.warn(
+        "Impossible de charger l'historique depuis localStorage.",
+        e
+      );
       return [];
     }
   }
@@ -114,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Sauvegarder l'historique dans localStorage
   const saveHistoryToStorage = () => {
     localStorage.setItem("weatherHistory", JSON.stringify(searchHistory));
-  }
+  };
 
   // Ajouter une ville à l'historique (si pas déjà présente)
   const addToHistory = (city) => {
@@ -158,7 +160,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // Afficher l'historique au chargement
   renderHistoryButtons();
 
-
   // Afficher/Masquer le loader
   const showLoader = (show) => {
     if (show) loader.classList.remove("hidden");
@@ -197,23 +198,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     showLoader(true);
 
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude, longitude } = position.coords;
 
-        try {
-          const weather = await getWeatherByCoords(latitude, longitude);
-          populateResult(weather);
-          resultCard.classList.remove("hidden");
-          addToHistory(weather.city);
-        } catch (err) {
-          console.error("Erreur météo géoloc :", err);
-          alert("Impossible de récupérer la météo pour votre position.");
-        } finally {
-          showLoader(false);
-        }
+      try {
+        const weather = await getWeatherByCoords(latitude, longitude);
+        populateResult(weather);
+        resultCard.classList.remove("hidden");
+        addToHistory(weather.city);
+      } catch (err) {
+        console.error("Erreur météo géoloc :", err);
+        alert("Impossible de récupérer la météo pour votre position.");
+      } finally {
+        showLoader(false);
       }
-    );
+    });
   };
 
   // Gestion du dark mode sur la carte
@@ -231,6 +230,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   resultCard.addEventListener("click", toggleResultCardDarkMode);
 
-    // Bouton géoloc
+  // Bouton géoloc
   geoBtn.addEventListener("click", async () => await searchByGeolocation());
 });
